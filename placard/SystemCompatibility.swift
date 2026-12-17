@@ -38,10 +38,10 @@ enum SystemCompatibility {
     /// True where worse_query no longer works and hotd0g must be used.
     nonisolated static var worseQueryPatched: Bool {
         let version = ProcessInfo.processInfo.operatingSystemVersion
-        if version.major > 27 { return true }
-        guard version.major == 27 else { return false }
-        if version.minor > 3 { return true }
-        if version.minor < 3 { return false }
+        if version.majorVersion > 27 { return true }
+        guard version.majorVersion == 27 else { return false }
+        if version.minorVersion > 3 { return true }
+        if version.minorVersion < 3 { return false }
         // 27.3.x: only beta 1 predates the patch.
         return buildVersion != "24C5037i"
     }
