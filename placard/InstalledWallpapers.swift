@@ -134,6 +134,9 @@ final class InstalledWallpapersManager {
     }
 
     private(set) var state: State = .idle
+    /// True after a failure that the hotd0g carrier picker fixes
+    /// (27.3 beta 2+ before a folder was chosen); the view offers it there.
+    private(set) var needsCarrierSetup = false
     private let library: InstalledWallpaperLibrary
 
     init(library: InstalledWallpaperLibrary = .live) {
@@ -141,12 +144,14 @@ final class InstalledWallpapersManager {
     }
 
     func load() async {
+        needsCarrierSetup = false
         state = .loading
         do {
             state = .loaded(InstalledWallpaperCollection(try await library.load()))
         } catch is CancellationError {
             return
         } catch {
+            needsCarrierSetup = (error as? WorseQueryError)?.isCarrierRequired == true
             state = .failed(error.localizedDescription)
         }
     }
@@ -168,6 +173,7 @@ final class InstalledWallpapersManager {
                 let nsError = error as NSError
                 NSLog("[Placard] wallpaper deletion failed %@ (%ld): %@",
                       nsError.domain, nsError.code, nsError.localizedDescription)
+                needsCarrierSetup = (error as? WorseQueryError)?.isCarrierRequired == true
                 state = .failed(error.localizedDescription)
             }
         }

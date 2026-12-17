@@ -119,3 +119,12 @@
 "Unable to prepare the App Group cache. It must be empty and writable." = "Unable to prepare the App Group cache. It must be empty and writable.";
 
 "iOS/iPadOS 26.0 or later" = "iOS/iPadOS 26.0 or later";
+
+"No FileProvider folder is set up yet. Choose any folder under On My iPhone once (the folder itself is not read), then try again." = "No FileProvider folder is set up yet. Choose any folder under On My iPhone once (the folder itself is not read), then try again.";
+"hotd0g could not connect to the Shortcuts service. Sign with an explicit App ID matching the installed bundle ID, or restart the device and try again." = "hotd0g could not connect to the Shortcuts service. Sign with an explicit App ID matching the installed bundle ID, or restart the device and try again.";
+"hotd0g could not access PosterBoard's container. Restart the device and try again." = "hotd0g could not access PosterBoard's container. Restart the device and try again.";
+"Choose Folder" = "Choose Folder";
+"Cancel" = "Cancel";
+"Set Up Folder Access" = "Set Up Folder Access";
+"Choose any folder under On My iPhone. Placard saves only its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working." = "Choose any folder under On My iPhone. Placard saves only its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.";
+"The selected folder did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider." = "The selected folder did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider.";

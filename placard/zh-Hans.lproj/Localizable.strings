@@ -119,3 +119,12 @@
 "Unable to prepare the App Group cache. It must be empty and writable." = "无法准备 App Group 缓存目录。该目录必须为空且可写。";
 
 "iOS/iPadOS 26.0 or later" = "iOS/iPadOS 26.0 或更高版本";
+
+"No FileProvider folder is set up yet. Choose any folder under On My iPhone once (the folder itself is not read), then try again." = "尚未设置 FileProvider 文件夹。请在“我的 iPhone”（On My iPhone）中选择任意一个文件夹一次（不会读取该文件夹本身），然后重试。";
+"hotd0g could not connect to the Shortcuts service. Sign with an explicit App ID matching the installed bundle ID, or restart the device and try again." = "hotd0g 无法连接到快捷指令服务。请使用与已安装 App 的 Bundle ID 匹配的显式 App ID 签名，或重启设备后重试。";
+"hotd0g could not access PosterBoard's container. Restart the device and try again." = "hotd0g 无法访问 PosterBoard 容器。请重启设备后重试。";
+"Choose Folder" = "选择文件夹";
+"Cancel" = "取消";
+"Set Up Folder Access" = "设置文件夹访问";
+"Choose any folder under On My iPhone. Placard saves only its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working." = "请在“我的 iPhone”（On My iPhone）中选择任意一个文件夹。Placard 只会为 hotd0g 保存它的 FileProvider 书签，不会读取、复制或更改该文件夹本身。只有在已保存的书签失效时才需要再次设置。";
+"The selected folder did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider." = "所选文件夹没有提供 FileProvider 书签。请选择“我的 iPhone”（On My iPhone）或其他文件提供方中的文件夹。";

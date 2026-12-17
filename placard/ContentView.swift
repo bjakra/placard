@@ -22,7 +22,18 @@ private extension UIDocumentPickerViewController {
         forOpeningContentTypes contentTypes: [UTType],
         asCopy: Bool
     ) -> UIDocumentPickerViewController {
-        placard_init(forOpeningContentTypes: contentTypes, asCopy: true)
+        // Only .tendies imports are forced into copy mode: their picker
+        // URL is still used after the picker goes away. Other pickers
+        // (the hotd0g carrier folder picker) must keep their own mode —
+        // a copied folder has no FileProvider bookmark to save.
+        let tendiesType = UTType(filenameExtension: "tendies", conformingTo: .data)
+        let isTendiesImport = tendiesType.map { type in
+            contentTypes.contains { $0 == type || $0.conforms(to: type) }
+        } ?? false
+        return placard_init(
+            forOpeningContentTypes: contentTypes,
+            asCopy: isTendiesImport ? true : asCopy
+        )
     }
 }
 
@@ -51,6 +62,7 @@ struct UnsupportedSystemView: View {
 
 struct PlacardRootView: View {
     @State private var selection: AppTab = .browse
+    @State private var isShowingCarrierSetup = false
 
     var body: some View {
         TabView(selection: $selection) {
@@ -67,6 +79,20 @@ struct PlacardRootView: View {
             }
         }
         .tint(.accentColor)
+        .onAppear {
+            // On the hotd0g route (27.3 beta 2+), PosterBoard access
+            // needs a FileProvider carrier bookmark first. Automatic
+            // sources usually provide one; only prompt when none was
+            // found, and only here — browsing needs no carrier.
+            if WorseQuery.needsCarrierSetup {
+                isShowingCarrierSetup = true
+            }
+        }
+        .sheet(isPresented: $isShowingCarrierSetup) {
+            Hotd0gCarrierSetupView {
+                isShowingCarrierSetup = false
+            }
+        }
     }
 }
 
@@ -90,6 +116,7 @@ struct WallpaperBrowserView: View {
     @State private var ordered: [Wallpaper] = []
     @State private var loadedCollection: WallpaperCollection?
     @State private var isImportingPackage = false
+    @State private var isShowingCarrierSetup = false
     @State private var importCoordinator = InstallCoordinator()
 
     init(catalog: WallpaperCatalog = .live) {
@@ -189,9 +216,24 @@ struct WallpaperBrowserView: View {
                     set: { if !$0 { importCoordinator.reset() } }
                 )
             ) {
+                if importCoordinator.needsCarrierSetup {
+                    Button("Choose Folder") {
+                        importCoordinator.reset()
+                        // Let the alert dismiss before presenting the sheet.
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(300))
+                            isShowingCarrierSetup = true
+                        }
+                    }
+                }
                 Button("OK", role: .cancel) { importCoordinator.reset() }
             } message: {
                 Text(importCoordinator.state.message)
+            }
+            .sheet(isPresented: $isShowingCarrierSetup) {
+                Hotd0gCarrierSetupView {
+                    isShowingCarrierSetup = false
+                }
             }
             .alert(
                 "Wallpaper Installed",

@@ -17,14 +17,28 @@ Browse, create, install, and manage PosterBoard wallpapers on iOS.
 
 ## Build
 
-Requires Xcode 26+, iOS 26+, and a physical device compatible with `worse_query`.
+Requires Xcode 26+ and iOS 26+. Running directly on an iOS 27.3 device from Xcode also needs Xcode 27.3 or later for its device support; an IPA built with an older Xcode still runs there.
 
-Open `placard.xcodeproj`, select your signing team, and enable the App Group `group.$(PRODUCT_BUNDLE_IDENTIFIER)` in your provisioning profile. Build and run on your device.
+Open `placard.xcodeproj` and select your signing team. On the `worse_query` route, also enable the App Group `group.$(PRODUCT_BUNDLE_IDENTIFIER)` in your provisioning profile. The `hotd0g` route needs no App Group. Build and run on your device.
+
+### System versions and signing
+
+Reaching PosterBoard's container uses one of two sandbox escapes, chosen by OS build (see `placard/Exploit/WorseQuery.swift`):
+
+| System | Route | Signing needs |
+| --- | --- | --- |
+| iOS 26.x, 27.0–27.3 beta 1 | `worse_query` | A usable App Group in the signature and provisioning profile |
+| iOS 27.3 beta 2 and later (incl. 27.3 RC) | `hotd0g` | No App Group needed. Sign with an explicit App ID whose `application-identifier` matches the installed bundle ID (no wildcard); a free Apple ID certificate works |
+
+Apple patched `worse_query` in iOS 27.3 beta 2, so it cannot be used there; `hotd0g` was still unpatched in the 27.3 RC at the time of writing, and may stop working in a future update.
+
+On the `hotd0g` route, access additionally needs a FileProvider carrier bookmark. Placard finds one automatically from its shared Documents folder (shared in Files via `UIFileSharingEnabled`) or iCloud Drive; when neither is available it asks once to choose any folder under "On My iPhone". Only the folder's bookmark is saved — the folder itself is not read. No Siri entitlement is required for `hotd0g`.
 
 ## Credits
 
 - [Pocket Poster](https://github.com/leminlimez/Pocket-Poster) — wallpaper workflow
-- [GestaltEdit](https://github.com/frs0n/GestaltEdit) / [worse_query](https://github.com/forcequitOS/worse_query) — file access
+- [GestaltEdit](https://github.com/frs0n/GestaltEdit) / [worse_query](https://github.com/forcequitOS/worse_query) — file access on iOS 26.x and 27.0–27.3 beta 1
+- [hotd0g](https://github.com/lostfnm/hotd0g) by Simon Münch (lostfnm) — file access on iOS 27.3 beta 2 and later; carrier handling adapted from [WQ Files](https://github.com/kolbicz/WQFiles)
 - [nugget-wallpapers](https://github.com/SerStars/nugget-wallpapers) / [wallpapers](https://github.com/CAPlayground/wallpapers) — community catalog
 - [NeoSpring](https://github.com/rooootdev/neospring) — SpringBoard refresh
 - [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) — archive handling

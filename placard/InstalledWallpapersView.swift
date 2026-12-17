@@ -4,6 +4,7 @@ struct InstalledWallpapersView: View {
     @State private var manager: InstalledWallpapersManager
     @State private var pendingDeletions: [InstalledWallpaper] = []
     @State private var isShowingDeletionConfirmation = false
+    @State private var isShowingCarrierSetup = false
     @State private var selectedSource: InstalledWallpaper.Source = .galleryDescriptor
     @State private var selectedWallpaperIDs = Set<InstalledWallpaper.ID>()
     @State private var editMode: EditMode = .inactive
@@ -41,6 +42,12 @@ struct InstalledWallpapersView: View {
                 }
         }
         .task { await manager.load() }
+        .sheet(isPresented: $isShowingCarrierSetup) {
+            Hotd0gCarrierSetupView {
+                isShowingCarrierSetup = false
+                Task { await manager.load() }
+            }
+        }
         .alert(deletionTitle, isPresented: $isShowingDeletionConfirmation) {
             Button("Delete", role: .destructive) {
                 manager.delete(pendingDeletions)
@@ -94,6 +101,9 @@ struct InstalledWallpapersView: View {
                 Text(message)
             } actions: {
                 Button("Retry") { Task { await manager.load() } }
+                if manager.needsCarrierSetup {
+                    Button("Choose Folder") { isShowingCarrierSetup = true }
+                }
             }
         case .deleting:
             ProgressView("Deleting…")

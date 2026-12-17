@@ -24,11 +24,15 @@ enum WallpaperLocationNotice {
 @Observable
 final class InstallCoordinator {
     private(set) var state: InstallState = .idle
+    /// True after a failure that the hotd0g carrier picker fixes
+    /// (27.3 beta 2+ before a folder was chosen); views offer it there.
+    private(set) var needsCarrierSetup = false
     private let installer = WallpaperInstaller()
     private var task: Task<Void, Never>?
 
     func install(_ wallpaper: Wallpaper) {
         guard !state.isWorking else { return }
+        needsCarrierSetup = false
         task?.cancel()
         state = .downloading(0)
         task = Task { [self] in
@@ -41,6 +45,7 @@ final class InstallCoordinator {
                 state = .idle
             } catch {
                 reportInstallFailure(error)
+                needsCarrierSetup = (error as? WorseQueryError)?.isCarrierRequired == true
                 state = .failure(error.localizedDescription)
             }
         }
@@ -48,6 +53,7 @@ final class InstallCoordinator {
 
     func install(packagesAt packageURLs: [URL]) {
         guard !state.isWorking else { return }
+        needsCarrierSetup = false
         task?.cancel()
         state = .importing
         task = Task {
@@ -71,6 +77,7 @@ final class InstallCoordinator {
                 state = .idle
             } catch {
                 reportInstallFailure(error)
+                needsCarrierSetup = (error as? WorseQueryError)?.isCarrierRequired == true
                 state = .failure(error.localizedDescription)
             }
         }
@@ -78,6 +85,7 @@ final class InstallCoordinator {
 
     func reset() {
         guard !state.isWorking else { return }
+        needsCarrierSetup = false
         state = .idle
     }
 

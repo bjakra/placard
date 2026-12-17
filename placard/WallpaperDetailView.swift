@@ -7,6 +7,7 @@ struct WallpaperDetailView: View {
     let showsAuthor: Bool
     let transitionNamespace: Namespace.ID
     @State private var installer = InstallCoordinator()
+    @State private var isShowingCarrierSetup = false
 
     var body: some View {
         ScrollView {
@@ -28,7 +29,18 @@ struct WallpaperDetailView: View {
             .padding(.bottom, 24)
         }
         .safeAreaInset(edge: .bottom) {
-            InstallBar(state: installer.state, onInstall: install)
+            InstallBar(
+                state: installer.state,
+                showsCarrierSetup: installer.needsCarrierSetup,
+                onInstall: install,
+                onChooseFolder: { isShowingCarrierSetup = true }
+            )
+        }
+        .sheet(isPresented: $isShowingCarrierSetup) {
+            Hotd0gCarrierSetupView {
+                isShowingCarrierSetup = false
+                installer.reset()
+            }
         }
         .background(Color(uiColor: .systemBackground).ignoresSafeArea())
         .navigationTitle("Preview")
@@ -170,7 +182,9 @@ private struct WallpaperHero: View {
 /// later phases swap only the label, so the bar never changes size.
 private struct InstallBar: View {
     let state: InstallState
+    let showsCarrierSetup: Bool
     let onInstall: () -> Void
+    let onChooseFolder: () -> Void
 
     private var downloadFraction: Double? {
         if case .downloading(let progress) = state { return progress }
@@ -203,6 +217,11 @@ private struct InstallBar: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                if showsCarrierSetup {
+                    Button("Choose Folder", action: onChooseFolder)
+                        .buttonStyle(.glass)
+                        .controlSize(.regular)
+                }
             }
         }
         .padding(.horizontal, 16)
