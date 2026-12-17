@@ -43,6 +43,7 @@ enum VideoWallpaperFrameRate: Int, CaseIterable, Identifiable, Sendable {
 @Observable
 final class VideoInstallCoordinator {
     private(set) var state: VideoInstallState = .idle
+    private(set) var needsCarrierSetup = false
     private let installer = VideoWallpaperInstaller()
     private var task: Task<Void, Never>?
 
@@ -53,6 +54,7 @@ final class VideoInstallCoordinator {
         frameRate: VideoWallpaperFrameRate
     ) {
         guard !state.isWorking else { return }
+        needsCarrierSetup = false
         task?.cancel()
         task = Task {
             do {
@@ -69,9 +71,16 @@ final class VideoInstallCoordinator {
             } catch is CancellationError {
                 state = .idle
             } catch {
+                needsCarrierSetup = (error as? WorseQueryError)?.isCarrierRequired == true
                 state = .failure(error.localizedDescription)
             }
         }
+    }
+
+    func reset() {
+        guard !state.isWorking else { return }
+        needsCarrierSetup = false
+        state = .idle
     }
 
     func continueAfterLocationNotice() {
@@ -587,6 +596,7 @@ struct VideoWallpaperDetailView: View {
     @State private var autoReverses = false
     @State private var frameRate = VideoWallpaperFrameRate.high
     @State private var installer = VideoInstallCoordinator()
+    @State private var isShowingCarrierSetup = false
 
     var body: some View {
         NavigationStack {
@@ -619,6 +629,12 @@ struct VideoWallpaperDetailView: View {
             }
         }
         .interactiveDismissDisabled(installer.state.isWorking)
+        .sheet(isPresented: $isShowingCarrierSetup) {
+            Hotd0gCarrierSetupView {
+                isShowingCarrierSetup = false
+                installer.reset()
+            }
+        }
         .alert(
             "Wallpaper Installed",
             isPresented: locationNoticePresented
@@ -670,6 +686,13 @@ struct VideoWallpaperDetailView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Spacer()
+                }
+                if installer.state.isTerminal && installer.needsCarrierSetup {
+                    Button("Choose Folder") {
+                        isShowingCarrierSetup = true
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.regular)
                 }
             }
 

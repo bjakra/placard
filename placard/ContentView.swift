@@ -1,41 +1,6 @@
 import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
-import UIKit
-
-private enum TendiesDocumentPicker {
-    static let useCopyMode: Void = {
-        let originalMethod = class_getInstanceMethod(
-            UIDocumentPickerViewController.self,
-            #selector(UIDocumentPickerViewController.init(forOpeningContentTypes:asCopy:))
-        )!
-        let copyMethod = class_getInstanceMethod(
-            UIDocumentPickerViewController.self,
-            #selector(UIDocumentPickerViewController.placard_init(forOpeningContentTypes:asCopy:))
-        )!
-        method_exchangeImplementations(originalMethod, copyMethod)
-    }()
-}
-
-private extension UIDocumentPickerViewController {
-    @objc func placard_init(
-        forOpeningContentTypes contentTypes: [UTType],
-        asCopy: Bool
-    ) -> UIDocumentPickerViewController {
-        // Only .tendies imports are forced into copy mode: their picker
-        // URL is still used after the picker goes away. Other pickers
-        // (the hotd0g carrier folder picker) must keep their own mode —
-        // a copied folder has no FileProvider bookmark to save.
-        let tendiesType = UTType(filenameExtension: "tendies", conformingTo: .data)
-        let isTendiesImport = tendiesType.map { type in
-            contentTypes.contains { $0 == type || $0.conforms(to: type) }
-        } ?? false
-        return placard_init(
-            forOpeningContentTypes: contentTypes,
-            asCopy: isTendiesImport ? true : asCopy
-        )
-    }
-}
 
 @main
 struct PlacardApp: App {
@@ -115,13 +80,11 @@ struct WallpaperBrowserView: View {
     @State private var sortOrder: WallpaperSortOrder = .random
     @State private var ordered: [Wallpaper] = []
     @State private var loadedCollection: WallpaperCollection?
-    @State private var isImportingPackage = false
     @State private var isShowingCarrierSetup = false
     @State private var importCoordinator = InstallCoordinator()
 
     init(catalog: WallpaperCatalog = .live) {
         self.catalog = catalog
-        _ = TendiesDocumentPicker.useCopyMode
     }
 
     private var displayedWallpapers: [Wallpaper] {
@@ -178,7 +141,15 @@ struct WallpaperBrowserView: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Import Wallpaper", systemImage: "square.and.arrow.down") {
-                        isImportingPackage = true
+                        DocumentPickerPresenter.present(
+                            contentTypes: Self.importablePackageTypes,
+                            asCopy: true,
+                            allowsMultipleSelection: true
+                        ) { result in
+                            if case .success(let packageURLs) = result, !packageURLs.isEmpty {
+                                importCoordinator.install(packagesAt: packageURLs)
+                            }
+                        }
                     }
                     .labelStyle(.iconOnly)
                     .disabled(importCoordinator.state.isWorking)
@@ -200,15 +171,6 @@ struct WallpaperBrowserView: View {
             .searchable(text: $query, prompt: "Search")
             .refreshable { await refresh() }
             .task(id: collection) { await loadIfNeeded(collection) }
-            .fileImporter(
-                isPresented: $isImportingPackage,
-                allowedContentTypes: Self.importablePackageTypes,
-                allowsMultipleSelection: true
-            ) { result in
-                if case .success(let packageURLs) = result, !packageURLs.isEmpty {
-                    importCoordinator.install(packagesAt: packageURLs)
-                }
-            }
             .alert(
                 "Unable to Import Wallpaper",
                 isPresented: .init(

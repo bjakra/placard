@@ -124,7 +124,9 @@
 "hotd0g could not connect to the Shortcuts service. Sign with an explicit App ID matching the installed bundle ID, or restart the device and try again." = "hotd0g could not connect to the Shortcuts service. Sign with an explicit App ID matching the installed bundle ID, or restart the device and try again.";
 "hotd0g could not access PosterBoard's container. Restart the device and try again." = "hotd0g could not access PosterBoard's container. Restart the device and try again.";
 "Choose Folder" = "Choose Folder";
+"Choose a File Instead" = "Choose a File Instead";
 "Cancel" = "Cancel";
 "Set Up Folder Access" = "Set Up Folder Access";
-"Choose any folder under On My iPhone. In the picker, navigate into the folder you want, then tap Open at the top right. Placard saves only its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working." = "Choose any folder under On My iPhone. In the picker, navigate into the folder you want, then tap Open at the top right. Placard saves only its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.";
-"The selected folder did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider." = "The selected folder did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider.";
+"Choose any folder or file under On My iPhone / On My iPad (or iCloud Drive). Placard saves only its FileProvider bookmark for hotd0g; the item itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working." = "Choose any folder or file under On My iPhone / On My iPad (or iCloud Drive). Placard saves only its FileProvider bookmark for hotd0g; the item itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.";
+"The selected item did not provide a FileProvider bookmark. Choose a folder or file under On My iPhone / On My iPad or another file provider." = "The selected item did not provide a FileProvider bookmark. Choose a folder or file under On My iPhone / On My iPad or another file provider.";
+"Unable to present the file picker." = "Unable to present the file picker.";

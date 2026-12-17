@@ -7,21 +7,20 @@ import UniformTypeIdentifiers
 // to copy the opaque prefix from (see Hotd0g.m). Automatic sources —
 // the app's shared Documents folder, iCloud Drive — usually provide
 // one without asking. When none is found, the user picks any folder
-// under "On My iPhone" once; only its bookmark is saved, the folder
-// itself is never read or copied.
+// or file under "On My iPhone" / "On My iPad" once; only its bookmark
+// is saved, the item itself is never read or copied.
 struct Hotd0gCarrierSetupView: View {
     @Environment(\.dismiss) private var dismiss
 
-    /// Called after a folder was saved as the carrier.
+    /// Called after an item was saved as the carrier.
     let onSaved: () -> Void
 
-    @State private var isPickingFolder = false
     @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Choose any folder under On My iPhone. In the picker, navigate into the folder you want, then tap Open at the top right. Placard saves only its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.")
+                Text("Choose any folder or file under On My iPhone / On My iPad (or iCloud Drive). Placard saves only its FileProvider bookmark for hotd0g; the item itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.")
                     .font(.body)
                     .foregroundStyle(.secondary)
 
@@ -31,12 +30,21 @@ struct Hotd0gCarrierSetupView: View {
                         .foregroundStyle(.red)
                 }
 
-                Button("Choose Folder") {
-                    isPickingFolder = true
+                VStack(spacing: 12) {
+                    Button("Choose Folder") {
+                        presentPicker(contentTypes: [.folder])
+                    }
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
+
+                    Button("Choose a File Instead") {
+                        presentPicker(contentTypes: [.item])
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .frame(maxWidth: .infinity)
 
                 Spacer()
             }
@@ -49,32 +57,38 @@ struct Hotd0gCarrierSetupView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
-        // Present the picker modally through SwiftUI. Embedding a
-        // UIDocumentPickerViewController in a representable inside this
-        // sheet lets the user navigate into folders but its own navigation
-        // bar, including the Open button that confirms the current folder,
-        // is unavailable, so a folder can never be selected. In-place mode
-        // is kept: a copied folder would have no FileProvider bookmark.
-        // (The .tendies swizzle in ContentView leaves non-.tendies pickers
-        // such as this one in their requested mode.)
-        .fileImporter(
-            isPresented: $isPickingFolder,
-            allowedContentTypes: [.folder],
+    }
+
+    private func presentPicker(contentTypes: [UTType]) {
+        errorMessage = nil
+        // Present directly from the top-most UIKit view controller rather
+        // than SwiftUI .fileImporter or an embedded representable, matching
+        // WQ Files' working carrier picker. In-place mode (asCopy: false) is
+        // required because a copied item has no FileProvider bookmark.
+        DocumentPickerPresenter.present(
+            contentTypes: contentTypes,
+            asCopy: false,
             allowsMultipleSelection: false
         ) { result in
-            if case .success(let urls) = result, let url = urls.first {
-                handlePick(url)
+            switch result {
+            case .success(let urls):
+                if let url = urls.first {
+                    handlePick(url)
+                }
+            case .failure(let error):
+                errorMessage = error.localizedDescription
             }
         }
     }
 
     private func handlePick(_ url: URL) {
+        NSLog("[Placard][hotd0g] handlePick url=%@", url.path)
         if placard_hotd0g_set_carrier_url(url) {
             onSaved()
             dismiss()
         } else {
-            errorMessage = String(localized: "The selected folder did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider.")
+            NSLog("[Placard][hotd0g] handlePick rejected url=%@", url.path)
+            errorMessage = String(localized: "The selected item did not provide a FileProvider bookmark. Choose a folder or file under On My iPhone / On My iPad or another file provider.")
         }
     }
 }

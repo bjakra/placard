@@ -206,11 +206,11 @@ struct WallpaperCatalog: Sendable {
     }
 }
 
-private struct CAPlaygroundCatalogResponse: Decodable {
+private nonisolated struct CAPlaygroundCatalogResponse: Decodable {
     let wallpapers: [CAPlaygroundWallpaper]
 }
 
-private struct CAPlaygroundWallpaper: Decodable {
+private nonisolated struct CAPlaygroundWallpaper: Decodable {
     let name: String
     let creator: String?
     let description: String?
@@ -232,7 +232,7 @@ private struct CAPlaygroundWallpaper: Decodable {
     }
 }
 
-enum CatalogFetchPolicy: Sendable {
+nonisolated enum CatalogFetchPolicy: Equatable, Sendable {
     case cached
     case refresh
 }
