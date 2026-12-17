@@ -1,6 +1,5 @@
 import SwiftUI
 import UniformTypeIdentifiers
-import UIKit
 
 // One-time setup for the hotd0g route (iOS 27.3 beta 2 and later).
 //
@@ -21,34 +20,27 @@ struct Hotd0gCarrierSetupView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if isPickingFolder {
-                    Hotd0gFolderPicker(onPick: handlePick)
-                        .ignoresSafeArea()
-                } else {
-                    VStack(alignment: .leading, spacing: 20) {
-                        Text("Choose any folder under On My iPhone. Placard saves only its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.")
-                            .font(.body)
-                            .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Choose any folder under On My iPhone. In the picker, navigate into the folder you want, then tap Open at the top right. Placard saves only its FileProvider bookmark for hotd0g; the folder itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
 
-                        if let errorMessage {
-                            Text(errorMessage)
-                                .font(.callout)
-                                .foregroundStyle(.red)
-                        }
-
-                        Button("Choose Folder") {
-                            isPickingFolder = true
-                        }
-                        .buttonStyle(.glassProminent)
-                        .controlSize(.large)
-                        .frame(maxWidth: .infinity)
-
-                        Spacer()
-                    }
-                    .padding(20)
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.callout)
+                        .foregroundStyle(.red)
                 }
+
+                Button("Choose Folder") {
+                    isPickingFolder = true
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+
+                Spacer()
             }
+            .padding(20)
             .navigationTitle("Set Up Folder Access")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -58,55 +50,31 @@ struct Hotd0gCarrierSetupView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // Present the picker modally through SwiftUI. Embedding a
+        // UIDocumentPickerViewController in a representable inside this
+        // sheet lets the user navigate into folders but its own navigation
+        // bar, including the Open button that confirms the current folder,
+        // is unavailable, so a folder can never be selected. In-place mode
+        // is kept: a copied folder would have no FileProvider bookmark.
+        // (The .tendies swizzle in ContentView leaves non-.tendies pickers
+        // such as this one in their requested mode.)
+        .fileImporter(
+            isPresented: $isPickingFolder,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false
+        ) { result in
+            if case .success(let urls) = result, let url = urls.first {
+                handlePick(url)
+            }
+        }
     }
 
-    private func handlePick(_ url: URL?) {
-        isPickingFolder = false
-        guard let url else { return }   // cancelled: stay on the explanation
+    private func handlePick(_ url: URL) {
         if placard_hotd0g_set_carrier_url(url) {
             onSaved()
             dismiss()
         } else {
             errorMessage = String(localized: "The selected folder did not provide a FileProvider bookmark. Choose a folder under On My iPhone or another file provider.")
-        }
-    }
-}
-
-// The folder picker itself, with asCopy: false — a copied folder would
-// lose the FileProvider bookmark this setup exists to save. (The
-// .tendies import picker is the exception; see ContentView.swift.)
-private struct Hotd0gFolderPicker: UIViewControllerRepresentable {
-    let onPick: (URL?) -> Void
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: [UTType.folder],
-            asCopy: false
-        )
-        picker.delegate = context.coordinator
-        picker.allowsMultipleSelection = false
-        return picker
-    }
-
-    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onPick: onPick)
-    }
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        private let onPick: (URL?) -> Void
-
-        init(onPick: @escaping (URL?) -> Void) {
-            self.onPick = onPick
-        }
-
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            onPick(urls.first)
-        }
-
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            onPick(nil)
         }
     }
 }
