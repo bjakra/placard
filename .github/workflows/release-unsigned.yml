@@ -15,6 +15,11 @@ on:
           - macos-26
           - placard-mac
         default: macos-26
+      bundle_id:
+        description: "Optional CFBundleIdentifier override (e.g. to match a fixed signing App ID)"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -45,7 +50,13 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build unsigned archive
+        env:
+          BUNDLE_ID: ${{ inputs.bundle_id }}
         run: |
+          EXTRA_ARGS=()
+          if [ -n "$BUNDLE_ID" ]; then
+            EXTRA_ARGS+=("PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE_ID")
+          fi
           xcodebuild archive \
             -project placard.xcodeproj \
             -scheme placard \
@@ -54,7 +65,8 @@ jobs:
             -archivePath "$RUNNER_TEMP/placard.xcarchive" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            "${EXTRA_ARGS[@]}"
 
       - name: Package IPA with App Group entitlements
         run: |

@@ -49,4 +49,31 @@ enum SystemCompatibility {
     nonisolated static var supportedRangeDescription: String {
         String(localized: "iOS/iPadOS 26.0 or later")
     }
+
+    nonisolated struct BundleIdentifierMismatch: Sendable, Equatable {
+        let bundleID: String
+        let signedAppID: String
+        let isWildcard: Bool
+    }
+
+    /// Returns non-nil when the signed `application-identifier` does not
+    /// explicitly match `Bundle.main.bundleIdentifier`. Both `fileproviderd`
+    /// (the folder picker) and `siriactionsd` (hotd0g) reject mismatched or
+    /// wildcard signatures.
+    nonisolated static var bundleIdentifierMismatch: BundleIdentifierMismatch? {
+        guard let bundleID = Bundle.main.bundleIdentifier, !bundleID.isEmpty,
+              let rawAppID = GestaltAppGroupResolver.signedApplicationIdentifier(),
+              let dot = rawAppID.firstIndex(of: ".") else {
+            return nil
+        }
+        let signedAppID = String(rawAppID[rawAppID.index(after: dot)...])
+        guard !signedAppID.isEmpty else { return nil }
+        if signedAppID == "*" || signedAppID.hasSuffix(".*") {
+            return BundleIdentifierMismatch(bundleID: bundleID, signedAppID: signedAppID, isWildcard: true)
+        }
+        if signedAppID != bundleID {
+            return BundleIdentifierMismatch(bundleID: bundleID, signedAppID: signedAppID, isWildcard: false)
+        }
+        return nil
+    }
 }

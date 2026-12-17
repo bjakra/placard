@@ -16,6 +16,7 @@ struct Hotd0gCarrierSetupView: View {
     let onSaved: () -> Void
 
     @State private var errorMessage: String?
+    private let signatureMismatch = SystemCompatibility.bundleIdentifierMismatch
 
     var body: some View {
         NavigationStack {
@@ -23,6 +24,19 @@ struct Hotd0gCarrierSetupView: View {
                 Text("Choose any folder or file under On My iPhone / On My iPad (or iCloud Drive). Placard saves only its FileProvider bookmark for hotd0g; the item itself is not read, copied or changed. You only need to do this again if the saved bookmark stops working.")
                     .font(.body)
                     .foregroundStyle(.secondary)
+
+                if let signatureMismatch {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                        Text(mismatchMessage(for: signatureMismatch))
+                            .font(.callout)
+                            .foregroundStyle(.primary)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.orange.opacity(0.12), in: .rect(cornerRadius: 12))
+                }
 
                 if let errorMessage {
                     Text(errorMessage)
@@ -90,5 +104,12 @@ struct Hotd0gCarrierSetupView: View {
             NSLog("[Placard][hotd0g] handlePick rejected url=%@", url.path)
             errorMessage = String(localized: "The selected item did not provide a FileProvider bookmark. Choose a folder or file under On My iPhone / On My iPad or another file provider.")
         }
+    }
+
+    private func mismatchMessage(for mismatch: SystemCompatibility.BundleIdentifierMismatch) -> String {
+        if mismatch.isWildcard {
+            return String(localized: "Signing mismatch: the app is signed with a wildcard App ID (\(mismatch.signedAppID)). Both the folder picker and hotd0g require an explicit App ID matching the installed bundle ID (\(mismatch.bundleID)).")
+        }
+        return String(localized: "Signing mismatch: the installed bundle ID (\(mismatch.bundleID)) does not match the signed App ID (\(mismatch.signedAppID)). Re-sign with matching IDs or build with the matching bundle ID; otherwise the folder picker and hotd0g will be rejected by the system.")
     }
 }

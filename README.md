@@ -32,7 +32,9 @@ Reaching PosterBoard's container uses one of two sandbox escapes, chosen by OS b
 
 Apple patched `worse_query` in iOS 27.3 beta 2, so it cannot be used there; `hotd0g` was still unpatched in the 27.3 RC at the time of writing, and may stop working in a future update.
 
-On the `hotd0g` route, access additionally needs a FileProvider carrier bookmark. Placard finds one automatically from its shared Documents folder (shared in Files via `UIFileSharingEnabled`) or iCloud Drive; when neither is available it asks once to choose any folder under "On My iPhone". Only the folder's bookmark is saved — the folder itself is not read. No Siri entitlement is required for `hotd0g`.
+On the `hotd0g` route, access additionally needs a FileProvider carrier bookmark. Placard finds one automatically from its shared Documents folder (shared in Files via `UIFileSharingEnabled`) or iCloud Drive; when neither is available it asks once to choose any folder or file under "On My iPhone" / "On My iPad". Only the item's bookmark is saved — the item itself is not read. No Siri entitlement is required for `hotd0g`.
+
+If you build an unsigned IPA with the GitHub Actions workflow (`.github/workflows/release-unsigned.yml`) and your signer cannot change `CFBundleIdentifier` to match your provisioning profile's App ID, pass the optional `bundle_id` workflow input to override `PRODUCT_BUNDLE_IDENTIFIER` at build time without modifying the project file.
 
 ## Credits
 
